@@ -1,6 +1,6 @@
 #!/bin/bash
 
-export PROTON_VERSION="Proton11-11"
+export PROTON_VERSION="Proton11-12"
 
 PROTON_RELEASE="https://github.com/GloriousEggroll/proton-ge-custom/releases/download/GE-${PROTON_VERSION}/GE-${PROTON_VERSION}-x86_64.tar.gz"
 
