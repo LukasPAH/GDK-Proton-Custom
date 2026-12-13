@@ -1,6 +1,6 @@
 #!/bin/bash
 
-export PROTON_VERSION="Proton11-16"
+export PROTON_VERSION="Proton11-17"
 
 PROTON_RELEASE="https://github.com/GloriousEggroll/proton-ge-custom/releases/download/GE-${PROTON_VERSION}/GE-${PROTON_VERSION}-x86_64.tar.gz"
 
@@ -75,6 +75,7 @@ declare -A dlls=(
     [windows.appruntime.bootstrap]=Microsoft.WindowsAppRuntime.Bootstrap
     [wintypes]=wintypes
     [twinapi.appcore]=twinapi.appcore
+    [propsys]=propsys
 )
 
 for src in "${!dlls[@]}"; do
@@ -82,6 +83,9 @@ for src in "${!dlls[@]}"; do
     cp -f "build/dlls/${src}/x86_64-windows/${dst}.dll" \
        "GDK-${PROTON_VERSION}/files/lib/wine/x86_64-windows/${dst}.dll"
 done
+
+# Rebuild GE-Proton's Wine libraries that have fixes in patches/wine.
+./build_ge_wine.sh || exit 1
 
 # Update Proton wine.
 touch "GDK-${PROTON_VERSION}/files/share/wine/wine.inf"

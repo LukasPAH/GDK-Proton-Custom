@@ -1,0 +1,78 @@
+Subject: [PATCH] winewayland: Don't present the thin frame of fullscreen windows.
+
+---
+ dlls/winewayland.drv/waylanddrv.h |  1 +
+ dlls/winewayland.drv/window.c     | 32 ++++++++++++++++++++++++++++++++
+ 2 files changed, 33 insertions(+)
+
+diff --git a/dlls/winewayland.drv/waylanddrv.h b/dlls/winewayland.drv/waylanddrv.h
+--- a/dlls/winewayland.drv/waylanddrv.h
++++ b/dlls/winewayland.drv/waylanddrv.h
+@@ -795,6 +795,7 @@
+     /* window rects, relative to parent client area */
+     struct window_rects rects;
+     BOOL is_fullscreen;
++    BOOL thin_frame_fullscreen;
+     BOOL managed;
+     BOOL layered_attribs_set;
+     int ime_ref;
+diff --git a/dlls/winewayland.drv/window.c b/dlls/winewayland.drv/window.c
+--- a/dlls/winewayland.drv/window.c
++++ b/dlls/winewayland.drv/window.c
+@@ -1392,17 +1392,36 @@
+     wayland_win_data_destroy(data);
+ }
+ 
++/* A thin frame (WS_BORDER or WS_DLGFRAME without a title bar or sizing
++ * border) around a client area that covers a monitor is not presented. */
++static BOOL is_thin_frame_fullscreen(HWND hwnd, const struct window_rects *rects)
++{
++    DWORD style = NtUserGetWindowLongW(hwnd, GWL_STYLE);
++    MONITORINFO mi = {.cbSize = sizeof(mi)};
++    HMONITOR monitor;
++
++    if (style & (WS_CHILD | WS_THICKFRAME)) return FALSE;
++    if (!(style & WS_CAPTION) || (style & WS_CAPTION) == WS_CAPTION) return FALSE;
++    if (!(monitor = NtUserMonitorFromRect(&rects->client, MONITOR_DEFAULTTONULL)) ||
++        !NtUserGetMonitorInfo(monitor, &mi))
++        return FALSE;
++
++    return EqualRect(&rects->client, &mi.rcMonitor);
++}
++
+ /***********************************************************************
+  *           WAYLAND_WindowPosChanging
+  */
+ BOOL WAYLAND_WindowPosChanging(HWND hwnd, UINT swp_flags, BOOL shaped, const struct window_rects *rects)
+ {
++    BOOL thin_frame_fullscreen = is_thin_frame_fullscreen(hwnd, rects);
+     struct wayland_win_data *data = wayland_win_data_get(hwnd);
+ 
+     TRACE("hwnd %p, swp_flags %04x, shaped %u, rects %s\n", hwnd, swp_flags, shaped, debugstr_window_rects(rects));
+ 
+     if (!data && !(data = wayland_win_data_create(hwnd, rects))) return FALSE;
+ 
++    data->thin_frame_fullscreen = thin_frame_fullscreen;
+     wayland_win_data_release(data);
+ 
+     return TRUE;
+@@ -2237,6 +2256,19 @@
+ 
+     *style_mask = *ex_style_mask = 0;
+ 
++    if ((data = wayland_win_data_get(hwnd)))
++    {
++        BOOL thin_frame_fullscreen = data->thin_frame_fullscreen;
++
++        wayland_win_data_release(data);
++        if (thin_frame_fullscreen)
++        {
++            *style_mask = WS_CAPTION | WS_THICKFRAME;
++            *ex_style_mask = WS_EX_DLGMODALFRAME | WS_EX_WINDOWEDGE | WS_EX_CLIENTEDGE | WS_EX_STATICEDGE;
++            return TRUE;
++        }
++    }
++
+     if (!process_wayland.zxdg_decoration_manager_v1) return FALSE;
+ 
+     if (!(data = wayland_win_data_get(hwnd))) return FALSE;

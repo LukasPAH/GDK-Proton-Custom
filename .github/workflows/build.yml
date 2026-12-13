@@ -42,7 +42,7 @@ jobs:
               run: |
                   sudo apt-get update
                   sudo apt-get install -y --no-install-recommends \
-                    build-essential flex bison pkg-config \
+                    build-essential flex bison pkg-config autoconf \
                     gcc-multilib gcc-mingw-w64 \
                     libasound2-dev bluez libpulse-dev libdbus-1-dev \
                     libfontconfig-dev libfreetype-dev libgnutls28-dev \

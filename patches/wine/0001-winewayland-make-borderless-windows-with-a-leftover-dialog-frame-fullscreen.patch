@@ -1,0 +1,22 @@
+Subject: [PATCH] winewayland: Make borderless windows with a leftover dialog
+ frame fullscreen.
+
+---
+ dlls/winewayland.drv/window.c | 5 ++---
+ 1 file changed, 2 insertions(+), 3 deletions(-)
+
+diff --git a/dlls/winewayland.drv/window.c b/dlls/winewayland.drv/window.c
+--- a/dlls/winewayland.drv/window.c
++++ b/dlls/winewayland.drv/window.c
+@@ -221,9 +221,8 @@
+ 
+     /* Some games retain a thin border outside a monitor-sized client area
+      * in windowed fullscreen mode (e.g. Dragon Age: Inquisition). */
+-    if ((style & (WS_CHILD | WS_POPUP | WS_CAPTION | WS_THICKFRAME)) !=
+-        (WS_POPUP | WS_BORDER))
+-        return FALSE;
++    if (style & (WS_CHILD | WS_THICKFRAME)) return FALSE;
++    if ((style & WS_CAPTION) == WS_CAPTION) return FALSE;
+ 
+     mi.cbSize = sizeof(mi);
+     if (!(monitor = NtUserMonitorFromRect(&data->rects.window, MONITOR_DEFAULTTONEAREST)) ||
