@@ -50,7 +50,7 @@ cd ..
 ../WineGDK/configure --enable-win64
 
 # Build WineGDK.
-make -j$(nproc)
+make -j$(nproc) || exit 1
 
 cd ..
 
