@@ -1,6 +1,6 @@
 #!/bin/bash
 
-export PROTON_VERSION="Proton11-17"
+export PROTON_VERSION="Proton11-19"
 
 PROTON_RELEASE="https://github.com/GloriousEggroll/proton-ge-custom/releases/download/GE-${PROTON_VERSION}/GE-${PROTON_VERSION}-x86_64.tar.gz"
 
@@ -76,6 +76,7 @@ declare -A dlls=(
     [wintypes]=wintypes
     [twinapi.appcore]=twinapi.appcore
     [propsys]=propsys
+    [windows.web]=windows.web
 )
 
 for src in "${!dlls[@]}"; do
@@ -83,6 +84,9 @@ for src in "${!dlls[@]}"; do
     cp -f "build/dlls/${src}/x86_64-windows/${dst}.dll" \
        "GDK-${PROTON_VERSION}/files/lib/wine/x86_64-windows/${dst}.dll"
 done
+
+# Copy xgameruntime.so to proton directory.
+cp -f "build/dlls/xgameruntime/xgameruntime.so" "GDK-${PROTON_VERSION}/files/lib/wine/x86_64-unix/xgameruntime.so"
 
 # Rebuild GE-Proton's Wine libraries that have fixes in patches/wine.
 ./build_ge_wine.sh || exit 1
