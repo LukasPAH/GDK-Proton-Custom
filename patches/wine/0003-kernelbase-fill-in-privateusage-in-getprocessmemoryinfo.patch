@@ -1,0 +1,60 @@
+Subject: [PATCH] kernelbase: Fill in PrivateUsage in GetProcessMemoryInfo.
+
+---
+ dlls/kernelbase/debug.c |  9 ++++++++-
+ include/psapi.h         | 15 +++++++++++++++
+ 2 files changed, 23 insertions(+), 1 deletion(-)
+
+diff --git a/dlls/kernelbase/debug.c b/dlls/kernelbase/debug.c
+index 668861e..54f7fd3 100644
+--- a/dlls/kernelbase/debug.c
++++ b/dlls/kernelbase/debug.c
+@@ -1742,7 +1742,7 @@ DWORD WINAPI DECLSPEC_HOTPATCH GetProcessImageFileNameW( HANDLE process, WCHAR *
+ BOOL WINAPI DECLSPEC_HOTPATCH GetProcessMemoryInfo( HANDLE process, PROCESS_MEMORY_COUNTERS *pmc,
+                                                     DWORD count )
+ {
+-    VM_COUNTERS vmc;
++    VM_COUNTERS_EX vmc;
+ 
+     if (count < sizeof(PROCESS_MEMORY_COUNTERS))
+     {
+@@ -1763,6 +1763,13 @@ BOOL WINAPI DECLSPEC_HOTPATCH GetProcessMemoryInfo( HANDLE process, PROCESS_MEMO
+     pmc->QuotaNonPagedPoolUsage = vmc.QuotaNonPagedPoolUsage;
+     pmc->PagefileUsage = vmc.PagefileUsage;
+     pmc->PeakPagefileUsage = vmc.PeakPagefileUsage;
++    if (count >= sizeof(PROCESS_MEMORY_COUNTERS_EX))
++    {
++        PROCESS_MEMORY_COUNTERS_EX *pmc_ex = (PROCESS_MEMORY_COUNTERS_EX *)pmc;
++
++        pmc_ex->cb = sizeof(PROCESS_MEMORY_COUNTERS_EX);
++        pmc_ex->PrivateUsage = vmc.PrivateUsage;
++    }
+     return TRUE;
+ }
+ 
+diff --git a/include/psapi.h b/include/psapi.h
+index 6dcb783..0495429 100644
+--- a/include/psapi.h
++++ b/include/psapi.h
+@@ -45,6 +45,21 @@ typedef struct _PROCESS_MEMORY_COUNTERS {
+ } PROCESS_MEMORY_COUNTERS;
+ typedef PROCESS_MEMORY_COUNTERS *PPROCESS_MEMORY_COUNTERS;
+ 
++typedef struct _PROCESS_MEMORY_COUNTERS_EX {
++  DWORD  cb;
++  DWORD  PageFaultCount;
++  SIZE_T PeakWorkingSetSize;
++  SIZE_T WorkingSetSize;
++  SIZE_T QuotaPeakPagedPoolUsage;
++  SIZE_T QuotaPagedPoolUsage;
++  SIZE_T QuotaPeakNonPagedPoolUsage;
++  SIZE_T QuotaNonPagedPoolUsage;
++  SIZE_T PagefileUsage;
++  SIZE_T PeakPagefileUsage;
++  SIZE_T PrivateUsage;
++} PROCESS_MEMORY_COUNTERS_EX;
++typedef PROCESS_MEMORY_COUNTERS_EX *PPROCESS_MEMORY_COUNTERS_EX;
++
+ typedef union _PSAPI_WORKING_SET_EX_BLOCK {
+     ULONG_PTR Flags;
+     struct {

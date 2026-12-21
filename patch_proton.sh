@@ -2,6 +2,11 @@
 
 FILE="./GDK-${PROTON_VERSION}/proton"
 
+if [ ! -f "$FILE" ]; then
+    echo "$FILE isn't there; was Proton GE downloaded?" >&2
+    exit 1
+fi
+
 # Skip if already patched
 if grep -q 'libasprintf-0.dll' "$FILE"; then
     echo "Proton is already patched."
@@ -56,5 +61,11 @@ awk -v block="$BLOCK" '
     }
     { print }
 ' "$FILE" > "$TMP"
+
+# GE's script changes with each release, and without the line to insert before, the dlls would silently not be copied.
+if ! grep -q 'libasprintf-0.dll' "$TMP"; then
+    echo "Couldn't patch $FILE: it has no 'if use_wined3d:' line to add the dll copying before" >&2
+    exit 1
+fi
 
 cat "$TMP" > "$FILE"

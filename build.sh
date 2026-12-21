@@ -4,6 +4,19 @@ export PROTON_VERSION="Proton11-19"
 
 PROTON_RELEASE="https://github.com/GloriousEggroll/proton-ge-custom/releases/download/GE-${PROTON_VERSION}/GE-${PROTON_VERSION}-x86_64.tar.gz"
 
+# Patch first, so a patch that no longer applies fails the build before the WineGDK build.
+mkdir -p build
+./build_ge_wine.sh prepare || exit 1
+
+# Download and extract Proton GE.
+curl -L $PROTON_RELEASE -o proton.tar.gz
+mkdir -p "GDK-${PROTON_VERSION}"
+tar -xf proton.tar.gz -C "GDK-${PROTON_VERSION}" --strip-components=1
+rm -f proton.tar.gz
+
+# Patch Proton python script to include extra dlls.
+./patch_proton.sh || exit 1
+
 # Download required mingw64 dlls
 brotli=('brotli-1.2.0-1' 'libbrotlicommon libbrotlidec')
 cares=('c-ares-1.34.8-1' 'libcares-2')
@@ -54,15 +67,6 @@ make -j$(nproc) || exit 1
 
 cd ..
 
-# Download and extract Proton GE.
-curl -L $PROTON_RELEASE -o proton.tar.gz
-mkdir -p "GDK-${PROTON_VERSION}"
-tar -xf proton.tar.gz -C "GDK-${PROTON_VERSION}" --strip-components=1
-rm -f proton.tar.gz
-
-# Patch Proton python script to include extra dlls.
-./patch_proton.sh
-
 # Copy wine extra dlls to proton directory.
 cp -r build/extra/* "GDK-${PROTON_VERSION}/files/lib/wine/x86_64-windows"
 
@@ -88,8 +92,8 @@ done
 # Copy xgameruntime.so to proton directory.
 cp -f "build/dlls/xgameruntime/xgameruntime.so" "GDK-${PROTON_VERSION}/files/lib/wine/x86_64-unix/xgameruntime.so"
 
-# Rebuild GE-Proton's Wine libraries that have fixes in patches/wine.
-./build_ge_wine.sh || exit 1
+# Build GE-Proton's Wine libraries that have fixes in patches/wine, patched at the start.
+./build_ge_wine.sh build || exit 1
 
 # Update Proton wine.
 touch "GDK-${PROTON_VERSION}/files/share/wine/wine.inf"
