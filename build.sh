@@ -81,6 +81,7 @@ declare -A dlls=(
     [twinapi.appcore]=twinapi.appcore
     [propsys]=propsys
     [windows.web]=windows.web
+    [microsoft.windows.storage.pickers]=microsoft.windows.storage.pickers
 )
 
 for src in "${!dlls[@]}"; do
@@ -89,8 +90,10 @@ for src in "${!dlls[@]}"; do
        "GDK-${PROTON_VERSION}/files/lib/wine/x86_64-windows/${dst}.dll"
 done
 
-# Copy xgameruntime.so to proton directory.
-cp -f "build/dlls/xgameruntime/xgameruntime.so" "GDK-${PROTON_VERSION}/files/lib/wine/x86_64-unix/xgameruntime.so"
+# Copy the unix sides of those dlls to proton directory.
+for unixlib in xgameruntime microsoft.windows.storage.pickers; do
+    cp -f "build/dlls/${unixlib}/${unixlib}.so" "GDK-${PROTON_VERSION}/files/lib/wine/x86_64-unix/${unixlib}.so"
+done
 
 # Build GE-Proton's Wine libraries that have fixes in patches/wine, patched at the start.
 ./build_ge_wine.sh build || exit 1

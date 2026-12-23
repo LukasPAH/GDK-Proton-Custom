@@ -10,7 +10,7 @@ BUILD_DIR="$PWD/build/ge-wine64"
 DEST_DIR="$PWD/GDK-${PROTON_VERSION}/files/lib/wine/x86_64-unix"
 WINDOWS_DEST_DIR="$PWD/GDK-${PROTON_VERSION}/files/lib/wine/x86_64-windows"
 UNIX_LIBS=(dlls/winewayland.drv/winewayland.so)
-WINDOWS_LIBS=(dlls/kernelbase/x86_64-windows/kernelbase.dll)
+WINDOWS_LIBS=(dlls/kernelbase/x86_64-windows/kernelbase.dll dlls/combase/x86_64-windows/combase.dll dlls/ole32/x86_64-windows/ole32.dll)
 PREP=patches/protonprep-valve-staging.sh
 
 prepare() {
