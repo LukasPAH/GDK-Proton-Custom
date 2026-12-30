@@ -1,0 +1,27 @@
+Subject: [PATCH] winewayland: Take the app ID from WAYLANDDRV_APP_ID.
+
+---
+ dlls/winewayland.drv/waylanddrv_main.c | 8 ++++++++
+ 1 file changed, 8 insertions(+)
+
+diff --git a/dlls/winewayland.drv/waylanddrv_main.c b/dlls/winewayland.drv/waylanddrv_main.c
+--- a/dlls/winewayland.drv/waylanddrv_main.c
++++ b/dlls/winewayland.drv/waylanddrv_main.c
+@@ -114,9 +114,17 @@
+ 
+ static void wayland_init_app_id(void)
+ {
++    const char *app_id = getenv("WAYLANDDRV_APP_ID");
+     const char *steam_app_id = getenv("SteamAppId");
+     size_t size;
+ 
++    /* A launcher that gives the game a .desktop file of its own names it
++     * here, so the desktop shows the game as itself and not as the launcher.
++     * A Flatpak's must start with its own ID, or the compositor puts that
++     * in its place. */
++    if (app_id && *app_id && (process_app_id = strdup(app_id)))
++        return;
++
+     /* Match the WM_CLASS winex11 sets, so games are identified the same way
+      * on Wayland and XWayland. SteamAppId=0 or "default" comes from launchers
+      * outside of Steam (umu) and is shared by every game they run. */

@@ -4,6 +4,10 @@ export PROTON_VERSION="Proton11-20"
 
 PROTON_RELEASE="https://github.com/GloriousEggroll/proton-ge-custom/releases/download/GE-${PROTON_VERSION}/GE-${PROTON_VERSION}-x86_64.tar.gz"
 
+# Remove the output of a previous build.
+rm -rf proton
+rm -f GDK-Proton*.tar.gz
+
 # Patch first, so a patch that no longer applies fails the build before the WineGDK build.
 mkdir -p build
 ./build_ge_wine.sh prepare || exit 1
@@ -59,18 +63,7 @@ mv libcurl-4.dll XCurl.dll
 
 cd ..
 
-# Configure WineGDK.
-../WineGDK/configure --enable-win64
-
-# Build WineGDK.
-make -j$(nproc) || exit 1
-
-cd ..
-
-# Copy wine extra dlls to proton directory.
-cp -r build/extra/* "GDK-${PROTON_VERSION}/files/lib/wine/x86_64-windows"
-
-# Copy select compiled WineGDK dlls to proton directory.
+# WineGDK dlls to ship: build directory => dll name.
 declare -A dlls=(
     [xgameruntime]=xgameruntime
     [windows.ui.core.textinput]=windows.ui.core.textinput
@@ -84,6 +77,28 @@ declare -A dlls=(
     [microsoft.windows.storage.pickers]=microsoft.windows.storage.pickers
 )
 
+# Those of the dlls above that also have a unix side.
+unixlibs=(xgameruntime microsoft.windows.storage.pickers)
+
+# Configure WineGDK.
+../WineGDK/configure --enable-win64 --disable-tests || exit 1
+
+# Build only the WineGDK dlls we ship; make builds what they depend on.
+targets=()
+for src in "${!dlls[@]}"; do
+    targets+=("dlls/${src}/x86_64-windows/${dlls[$src]}.dll")
+done
+for unixlib in "${unixlibs[@]}"; do
+    targets+=("dlls/${unixlib}/${unixlib}.so")
+done
+make -j$(nproc) "${targets[@]}" || exit 1
+
+cd ..
+
+# Copy wine extra dlls to proton directory.
+cp -r build/extra/* "GDK-${PROTON_VERSION}/files/lib/wine/x86_64-windows"
+
+# Copy the WineGDK dlls to proton directory.
 for src in "${!dlls[@]}"; do
     dst=${dlls[$src]}
     cp -f "build/dlls/${src}/x86_64-windows/${dst}.dll" \
@@ -91,7 +106,7 @@ for src in "${!dlls[@]}"; do
 done
 
 # Copy the unix sides of those dlls to proton directory.
-for unixlib in xgameruntime microsoft.windows.storage.pickers; do
+for unixlib in "${unixlibs[@]}"; do
     cp -f "build/dlls/${unixlib}/${unixlib}.so" "GDK-${PROTON_VERSION}/files/lib/wine/x86_64-unix/${unixlib}.so"
 done
 
